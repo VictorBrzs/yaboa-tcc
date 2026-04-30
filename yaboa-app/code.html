@@ -1,0 +1,1123 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yaboa - O Mapa do Movimento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #fff7ee;
+      --paper: #fffaf3;
+      --soft: #ffe8ca;
+      --soft-2: #ffd9ad;
+      --cream: #fff1dc;
+      --orange: #ea7a00;
+      --orange-2: #b95800;
+      --brown: #442600;
+      --muted: #8a6a47;
+      --line: rgba(151, 91, 22, .14);
+      --green: #1d7a55;
+      --red: #b42318;
+      --shadow: 0 18px 44px -28px rgba(86, 45, 0, .6);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle, rgba(151, 91, 22, .12) 1px, transparent 1.5px) 0 0 / 34px 34px,
+        #f9f7f2;
+      color: var(--brown);
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+      line-height: 1;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 28px));
+      margin: 18px auto 34px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 62px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 18px;
+      padding: 0 28px;
+      background: rgba(255, 250, 243, .92);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(20px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--orange);
+      font-family: "Plus Jakarta Sans", Inter, sans-serif;
+      font-weight: 900;
+    }
+
+    .brand-logo {
+      width: 190px;
+      height: 42px;
+      display: block;
+      object-fit: contain;
+      border-radius: 999px;
+      background: #050505;
+      padding: 5px 12px;
+      box-shadow: inset 0 0 0 1px rgba(255, 122, 0, .28);
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(135deg, var(--orange), var(--orange-2));
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .search {
+      min-width: min(320px, 38vw);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: var(--cream);
+      border-radius: 999px;
+      color: var(--muted);
+    }
+
+    .search input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--brown);
+      font-size: 13px;
+    }
+
+    .tabs, .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .actions { justify-content: end; }
+
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 8px 2px;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab.active {
+      color: var(--orange-2);
+      border-color: var(--orange);
+    }
+
+    .icon-button {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: var(--orange-2);
+      background: var(--cream);
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--soft-2);
+      color: var(--orange-2);
+      font-weight: 900;
+      border: 2px solid #fff;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 22px;
+      padding: 24px 28px 34px;
+    }
+
+    .main-column, .side-column {
+      min-width: 0;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .hero-card {
+      position: relative;
+      min-height: 300px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #111;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card img {
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, .05), rgba(0, 0, 0, .74));
+    }
+
+    .hero-content {
+      position: absolute;
+      left: 26px;
+      right: 26px;
+      bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 18px;
+      color: #fff;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, .88);
+      color: var(--orange-2);
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      margin: 0;
+      max-width: 620px;
+      font-family: "Plus Jakarta Sans", Inter, sans-serif;
+      font-size: clamp(32px, 5vw, 58px);
+      line-height: .95;
+      font-weight: 900;
+    }
+
+    .primary-cta, .secondary-cta, .danger-cta {
+      border: 0;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 0 20px;
+      font-weight: 900;
+      white-space: nowrap;
+      transition: transform .16s ease, opacity .16s ease;
+    }
+
+    .primary-cta {
+      color: #fff;
+      background: linear-gradient(135deg, var(--orange-2), var(--orange));
+      box-shadow: 0 16px 30px -18px rgba(234, 122, 0, .9);
+    }
+
+    .secondary-cta {
+      color: var(--orange-2);
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+
+    .danger-cta {
+      color: #fff;
+      background: var(--red);
+    }
+
+    .primary-cta:active, .secondary-cta:active, .danger-cta:active, .icon-button:active {
+      transform: scale(.96);
+    }
+
+    .section-card {
+      background: var(--paper);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-family: "Plus Jakarta Sans", Inter, sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .event-copy {
+      color: #735333;
+      line-height: 1.72;
+      font-size: 14px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .info-pill {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 15px;
+      border-radius: 18px;
+      background: var(--cream);
+      color: var(--brown);
+      min-width: 0;
+    }
+
+    .info-pill .material-symbols-outlined {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--orange-2);
+      background: var(--soft-2);
+      font-size: 19px;
+    }
+
+    .info-pill small {
+      display: block;
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    .map-panel {
+      min-height: 260px;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      background:
+        linear-gradient(30deg, transparent 44%, rgba(234, 122, 0, .16) 45%, rgba(234, 122, 0, .16) 48%, transparent 49%),
+        linear-gradient(120deg, transparent 40%, rgba(29, 122, 85, .14) 41%, rgba(29, 122, 85, .14) 44%, transparent 45%),
+        linear-gradient(90deg, rgba(139, 99, 47, .14) 1px, transparent 1px),
+        linear-gradient(rgba(139, 99, 47, .14) 1px, transparent 1px),
+        #f5eadc;
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px, auto;
+    }
+
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .9);
+      color: var(--brown);
+      font-weight: 900;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(234, 122, 0, .24);
+    }
+
+    .pin .material-symbols-outlined {
+      color: var(--orange);
+      font-variation-settings: "FILL" 1, "wght" 700, "GRAD" 0, "opsz" 24;
+    }
+
+    .card-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .event-card {
+      display: grid;
+      grid-template-columns: 116px 1fr;
+      gap: 14px;
+      padding: 12px;
+      border-radius: 20px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .event-card img {
+      width: 116px;
+      height: 110px;
+      border-radius: 16px;
+      object-fit: cover;
+    }
+
+    .event-card h3 {
+      margin: 4px 0 6px;
+      font-family: "Plus Jakarta Sans", Inter, sans-serif;
+      font-size: 20px;
+      line-height: 1.05;
+    }
+
+    .event-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mini-button {
+      border: 0;
+      border-radius: 999px;
+      background: var(--cream);
+      color: var(--orange-2);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-button.active {
+      background: var(--orange);
+      color: #fff;
+    }
+
+    .side-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .side-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .side-heading h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .friend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+    }
+
+    .friend img {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--soft-2);
+    }
+
+    .friend strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .friend small {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .gallery img {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 16px;
+      object-fit: cover;
+    }
+
+    .orange-panel {
+      background: linear-gradient(135deg, var(--orange-2), var(--orange));
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .orange-panel h3, .orange-panel p {
+      margin-top: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 15px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label, .legend {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .field input, .field textarea, .field select {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      border-radius: 17px;
+      background: var(--cream);
+      color: var(--brown);
+      padding: 15px 16px;
+      resize: vertical;
+    }
+
+    .field input:focus, .field textarea:focus, .field select:focus {
+      box-shadow: 0 0 0 3px rgba(234, 122, 0, .18);
+      background: #fff;
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+    }
+
+    .choice-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .choice {
+      border: 0;
+      border-radius: 18px;
+      min-height: 76px;
+      background: var(--cream);
+      color: var(--muted);
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      gap: 4px;
+    }
+
+    .choice.active {
+      background: #fff;
+      color: var(--brown);
+      outline: 2px solid var(--orange);
+    }
+
+    .message {
+      display: none;
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .message.success {
+      color: var(--green);
+      background: rgba(29, 122, 85, .1);
+    }
+
+    .message.error {
+      color: var(--red);
+      background: rgba(180, 35, 24, .1);
+    }
+
+    .profile-hero {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .profile-ring {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--soft);
+      border: 4px solid var(--orange);
+      color: var(--orange-2);
+      font-size: 42px;
+      font-weight: 900;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    .stat {
+      background: var(--cream);
+      border-radius: 18px;
+      padding: 13px 10px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 22px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .post {
+      background: var(--soft);
+      border-radius: 20px;
+      padding: 16px;
+      color: var(--brown);
+    }
+
+    .post + .post {
+      margin-top: 12px;
+    }
+
+    .empty {
+      padding: 30px;
+      border-radius: 20px;
+      background: var(--paper);
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed var(--line);
+      font-weight: 800;
+    }
+
+    .mobile-nav {
+      display: none;
+    }
+
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background:
+        radial-gradient(circle, rgba(255, 122, 0, .12) 1px, transparent 1.5px) 0 0 / 34px 34px,
+        linear-gradient(135deg, #fff7ee, #fff0dc);
+    }
+
+    .auth-screen.hidden {
+      display: none;
+    }
+
+    .auth-card {
+      width: min(420px, 100%);
+      border-radius: 28px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 60px -34px rgba(68, 38, 0, .9);
+      padding: 28px;
+    }
+
+    .auth-logo {
+      width: 210px;
+      height: 56px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 20px;
+      border-radius: 999px;
+      background: #050505;
+      padding: 7px 16px;
+    }
+
+    .auth-card h1 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-family: "Plus Jakarta Sans", Inter, sans-serif;
+      font-size: 30px;
+      font-weight: 900;
+    }
+
+    .auth-card p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--cream);
+    }
+
+    .auth-tab {
+      min-height: 42px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .auth-tab.active {
+      background: var(--orange);
+      color: #fff;
+    }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .session-email {
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    @media (max-width: 860px) {
+      .shell {
+        width: min(390px, 100%);
+        margin: 0 auto;
+        min-height: 100vh;
+        border-radius: 0;
+      }
+
+      .topbar {
+        grid-template-columns: auto 1fr auto;
+        height: 56px;
+        padding: 0 14px;
+      }
+
+      .tabs, .actions .icon-button:not(:first-child), .search {
+        display: none;
+      }
+
+      .brand {
+        justify-self: center;
+      }
+
+      .content {
+        display: block;
+        padding: 16px 12px 96px;
+      }
+
+      .side-column {
+        display: none;
+      }
+
+      .hero-card, .hero-card img {
+        min-height: 420px;
+      }
+
+      .hero-content {
+        display: block;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+      }
+
+      .hero-title {
+        font-size: 38px;
+        margin-bottom: 14px;
+      }
+
+      .section-card {
+        padding: 18px;
+      }
+
+      .event-card {
+        grid-template-columns: 92px 1fr;
+      }
+
+      .event-card img {
+        width: 92px;
+        height: 106px;
+      }
+
+      .event-card h3 {
+        font-size: 17px;
+      }
+
+      .info-grid, .two {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-nav {
+        position: fixed;
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+        z-index: 40;
+        width: min(390px, 100%);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 2px;
+        padding: 10px 14px 18px;
+        background: rgba(255, 250, 243, .94);
+        border-top: 1px solid var(--line);
+        border-radius: 26px 26px 0 0;
+        backdrop-filter: blur(20px);
+        box-shadow: 0 -12px 30px -24px rgba(68, 38, 0, .8);
+      }
+
+      .mobile-nav button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        border-radius: 18px;
+        padding: 8px 4px;
+        font-weight: 900;
+        font-size: 10px;
+      }
+
+      .mobile-nav button.active {
+        background: var(--orange);
+        color: #fff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <img class="auth-logo" src="Logo_App_Yaboa_header.png" alt="Yaboa" />
+      <h1>Entrar no Movimento</h1>
+      <p>Acesse sua conta para criar eventos, confirmar presença e usar o banco Supabase.</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" type="button" data-auth-mode="login">Entrar</button>
+        <button class="auth-tab" type="button" data-auth-mode="signup">Criar conta</button>
+      </div>
+
+      <form class="form-grid" id="authForm">
+        <div class="field">
+          <label for="authEmail">E-mail</label>
+          <input id="authEmail" type="email" required placeholder="seu@email.com" autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Senha</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="mínimo 6 caracteres" autocomplete="current-password" />
+        </div>
+        <div class="message" id="authMessage"></div>
+        <button class="primary-cta" type="submit" id="authSubmit"><span class="material-symbols-outlined">login</span>Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><img class="brand-logo" src="Logo_App_Yaboa_header.png" alt="Yaboa" /></div>
+      <nav class="tabs" aria-label="Navegação principal">
+        <button class="tab active" data-view-target="discover">Discover</button>
+        <button class="tab" data-view-target="map">Map</button>
+        <button class="tab" data-view-target="events">Events</button>
+        <button class="tab" data-view-target="community">Community</button>
+      </nav>
+      <div class="actions">
+        <label class="search">
+          <span class="material-symbols-outlined">search</span>
+          <input id="globalSearch" placeholder="Buscar eventos..." />
+        </label>
+        <button class="icon-button" id="createQuick" aria-label="Criar evento"><span class="material-symbols-outlined">add</span></button>
+        <button class="icon-button" id="notifyButton" aria-label="Notificações"><span class="material-symbols-outlined">notifications</span></button>
+        <button class="icon-button" id="logoutButton" aria-label="Sair"><span class="material-symbols-outlined">logout</span></button>
+        <button class="avatar" data-view-target="profile" aria-label="Perfil">T</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <main class="main-column">
+        <div class="session-bar">
+          <span class="session-email" id="sessionEmail"></span>
+        </div>
+        <section class="view active" id="view-discover">
+          <article class="hero-card">
+            <img id="heroImage" alt="Foto do evento em destaque" src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1300&q=85" />
+            <div class="hero-shade"></div>
+            <div class="hero-content">
+              <div>
+                <div class="badge-row">
+                  <span class="badge"><span class="material-symbols-outlined">bolt</span>Live now</span>
+                  <span class="badge" id="heroMeta">Hoje</span>
+                </div>
+                <h1 class="hero-title" id="heroTitle">Neon Jungle Experience</h1>
+              </div>
+              <button class="primary-cta" id="heroCheckin"><span class="material-symbols-outlined">confirmation_number</span>Check-in Now</button>
+            </div>
+          </article>
+
+          <article class="section-card">
+            <h2 class="section-title">Sobre o evento</h2>
+            <p class="event-copy" id="heroDescription"></p>
+            <div class="info-grid">
+              <div class="info-pill"><span class="material-symbols-outlined">calendar_month</span><div><small>Data</small><strong id="heroDate"></strong></div></div>
+              <div class="info-pill"><span class="material-symbols-outlined">schedule</span><div><small>Horário</small><strong id="heroTime"></strong></div></div>
+            </div>
+          </article>
+
+          <article class="section-card">
+            <div class="side-heading">
+              <h2 class="section-title" style="margin:0">Localização</h2>
+              <button class="mini-button" id="routeSelected"><span class="material-symbols-outlined">near_me</span>Como chegar</button>
+            </div>
+            <div class="map-panel" id="detailMap"></div>
+            <p class="event-copy"><strong id="heroPlace"></strong><br><span id="heroAddress"></span></p>
+          </article>
+        </section>
+
+        <section class="view" id="view-map">
+          <article class="section-card" style="margin-top:0">
+            <div class="side-heading">
+              <div>
+                <h2 class="section-title" style="margin:0">Mapa do Movimento</h2>
+                <p class="event-copy" style="margin:6px 0 0">Toque em um ponto para abrir o evento.</p>
+              </div>
+              <select id="mapFilter" class="mini-button" aria-label="Filtro do mapa">
+                <option value="all">Todos</option>
+                <option value="today">Hoje</option>
+                <option value="mine">Meus</option>
+              </select>
+            </div>
+            <div class="map-panel" style="min-height:520px" id="mapCanvas"></div>
+          </article>
+        </section>
+
+        <section class="view" id="view-events">
+          <article class="section-card" style="margin-top:0">
+            <div class="side-heading">
+              <div>
+                <h2 class="section-title" style="margin:0">Eventos</h2>
+                <p class="event-copy" style="margin:6px 0 0">Confirme presença, edite ou remova seus eventos.</p>
+              </div>
+              <button class="primary-cta" data-view-target="create"><span class="material-symbols-outlined">add</span>Criar</button>
+            </div>
+            <div class="card-list" id="eventList"></div>
+          </article>
+        </section>
+
+        <section class="view" id="view-community">
+          <article class="section-card" style="margin-top:0">
+            <h2 class="section-title">Galeria da comunidade</h2>
+            <div class="gallery" id="communityGallery"></div>
+          </article>
+          <article class="section-card">
+            <h2 class="section-title">Postar atualização</h2>
+            <form class="form-grid" id="postForm">
+              <div class="field">
+                <label for="postText">Mensagem</label>
+                <textarea id="postText" rows="3" maxlength="180" placeholder="Conte o que está rolando..."></textarea>
+              </div>
+              <button class="primary-cta" type="submit"><span class="material-symbols-outlined">send</span>Postar</button>
+            </form>
+            <div id="postList" style="margin-top:16px"></div>
+          </article>
+        </section>
+
+        <section class="view" id="view-create">
+          <article class="section-card" style="margin-top:0">
+            <h2 class="section-title" id="formTitle">Qual o plano de hoje?</h2>
+            <p class="event-copy">Preencha os detalhes e chame a galera para a resenha.</p>
+            <form class="form-grid" id="eventForm">
+              <input type="hidden" id="eventId" />
+              <div class="field">
+                <label for="eventName">Nome do evento</label>
+                <input id="eventName" required maxlength="80" placeholder="Ex: Churras na Laje, Noite do Poker..." />
+              </div>
+              <div class="two">
+                <div class="field">
+                  <label for="eventDate">Data</label>
+                  <input id="eventDate" type="date" required />
+                </div>
+                <div class="field">
+                  <label for="eventTime">Horário</label>
+                  <input id="eventTime" type="time" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="eventPlace">Localização</label>
+                <input id="eventPlace" required maxlength="120" placeholder="Buscar estabelecimento ou endereço" />
+              </div>
+              <div class="field">
+                <label for="eventDescription">Descrição</label>
+                <textarea id="eventDescription" rows="4" maxlength="320" placeholder="O que vai rolar? Precisa levar algo?"></textarea>
+              </div>
+              <div class="field">
+                <label for="eventImage">Imagem do evento</label>
+                <select id="eventImage">
+                  <option value="neon">Neon Jungle</option>
+                  <option value="warehouse">Warehouse Party</option>
+                  <option value="sunset">Reserva do Verão</option>
+                  <option value="dinner">Jantar no Jardim</option>
+                </select>
+              </div>
+              <div>
+                <div class="legend">Visibilidade</div>
+                <div class="choice-row">
+                  <button class="choice active" type="button" data-visibility="public"><span class="material-symbols-outlined">public</span>Público</button>
+                  <button class="choice" type="button" data-visibility="friends"><span class="material-symbols-outlined">group</span>Só Amigos</button>
+                </div>
+              </div>
+              <div class="message" id="formMessage"></div>
+              <button class="primary-cta" type="submit"><span class="material-symbols-outlined">rocket_launch</span>Lançar a Braba</button>
+            </form>
+          </article>
+        </section>
+
+        <section class="view" id="view-profile">
+          <article class="section-card profile-hero" style="margin-top:0">
+            <div class="profile-ring">T</div>
+            <div>
+              <h2 class="section-title" style="margin-bottom:4px">Thiago Oliveira</h2>
+              <p class="event-copy" style="margin:0">Explorador urbano apaixonado por descobrir os melhores rolês da cidade.</p>
+            </div>
+            <div class="stats">
+              <div class="stat"><strong id="statCreated">0</strong><span>Eventos</span></div>
+              <div class="stat"><strong id="statRsvp">0</strong><span>Check-ins</span></div>
+              <div class="stat"><strong id="statPosts">0</strong><span>Posts</span></div>
+            </div>
+            <button class="primary-cta" data-view-target="create"><span class="material-symbols-outlined">add</span>Explorar novo evento</button>
+          </article>
+          <article class="section-card">
+            <h2 class="section-title">Meus eventos</h2>
+            <div class="card-list" id="myEvents"></div>
+          </article>
+        </section>
+      </main>
+
+      <aside class="side-column">
+        <section class="side-card">
+          <div class="side-heading">
+            <h3>Amigos por lá</h3>
+            <span class="badge" id="friendsCount">0 amigos</span>
+          </div>
+          <div id="friendList"></div>
+          <button class="secondary-cta" style="width:100%;margin-top:12px" data-view-target="community">Ver todos os amigos</button>
+        </section>
+
+        <section class="side-card">
+          <div class="side-heading">
+            <h3>Galeria do Evento</h3>
+            <button class="mini-button" data-view-target="community"><span class="material-symbols-outlined">add_a_photo</span>Postar</button>
+          </div>
+          <div class="gallery" id="sideGallery"></div>
+        </section>
+
+        <section class="orange-panel">
+          <h3>Está curtindo a vibe?</h3>
+          <p>Avise a galera, confirme presença e acompanhe as melhores resenhas da cidade.</p>
+          <button class="secondary-cta" id="shareButton" style="width:100%">Compartilhar</button>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navegação mobile">
+    <button class="active" data-view-target="discover"><span class="material-symbols-outlined">explore</span><br>Discover</button>
+    <button data-view-target="map"><span class="material-symbols-outlined">map</span><br>Map</button>
+    <button data-view-target="events"><span class="material-symbols-outlined">event</span><br>Events</button>
+    <button data-view-target="create"><span class="material-symbols-outlined">add_circle</span><br>Create</button>
+    <button data-view-target="profile"><span class="material-symbols-outlined">person</span><br>Profile</button>
+  </nav>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
