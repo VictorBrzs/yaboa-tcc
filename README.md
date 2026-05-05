@@ -16,6 +16,23 @@ Sem credenciais do Supabase, o app entra em modo demo local com dados salvos no 
 
 O projeto esta pronto para deploy como site estatico na Vercel. A raiz do repositorio contem `vercel.json`, `code.html`, `app.js` e os assets.
 
+Comandos uteis:
+
+```bash
+npm run build
+npm run vercel:pull
+npm run vercel:build
+npm run deploy
+```
+
+Se o CLI responder `The specified token is not valid`, rode:
+
+```bash
+npx vercel@latest logout
+npx vercel@latest login
+npx vercel@latest link
+```
+
 Configure estas variaveis no projeto da Vercel para usar Supabase em producao:
 
 ```text
