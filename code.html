@@ -877,7 +877,7 @@
     <div class="auth-card">
       <img class="auth-logo" src="Logo_App_Yaboa_header.png" alt="Yaboa" />
       <h1>Entrar no Movimento</h1>
-      <p>Acesse sua conta para criar eventos, confirmar presença e usar o banco Supabase.</p>
+      <p>Acesse sua conta para criar eventos, confirmar presença e sincronizar seus rolês.</p>
 
       <div class="auth-tabs">
         <button class="auth-tab active" type="button" data-auth-mode="login">Entrar</button>
@@ -903,10 +903,10 @@
     <header class="topbar">
       <div class="brand"><img class="brand-logo" src="Logo_App_Yaboa_header.png" alt="Yaboa" /></div>
       <nav class="tabs" aria-label="Navegação principal">
-        <button class="tab active" data-view-target="discover">Discover</button>
-        <button class="tab" data-view-target="map">Map</button>
-        <button class="tab" data-view-target="events">Events</button>
-        <button class="tab" data-view-target="community">Community</button>
+        <button class="tab active" data-view-target="discover">Descobrir</button>
+        <button class="tab" data-view-target="map">Mapa</button>
+        <button class="tab" data-view-target="events">Eventos</button>
+        <button class="tab" data-view-target="community">Comunidade</button>
       </nav>
       <div class="actions">
         <label class="search">
@@ -932,12 +932,12 @@
             <div class="hero-content">
               <div>
                 <div class="badge-row">
-                  <span class="badge"><span class="material-symbols-outlined">bolt</span>Live now</span>
+                  <span class="badge"><span class="material-symbols-outlined">bolt</span>Ao vivo</span>
                   <span class="badge" id="heroMeta">Hoje</span>
                 </div>
                 <h1 class="hero-title" id="heroTitle">Neon Jungle Experience</h1>
               </div>
-              <button class="primary-cta" id="heroCheckin"><span class="material-symbols-outlined">confirmation_number</span>Check-in Now</button>
+              <button class="primary-cta" id="heroCheckin"><span class="material-symbols-outlined">confirmation_number</span>Check-in agora</button>
             </div>
           </article>
 
@@ -1053,17 +1053,17 @@
                 </div>
               </div>
               <div class="message" id="formMessage"></div>
-              <button class="primary-cta" type="submit"><span class="material-symbols-outlined">rocket_launch</span>Lançar a Braba</button>
+              <button class="primary-cta" type="submit"><span class="material-symbols-outlined">rocket_launch</span>Publicar evento</button>
             </form>
           </article>
         </section>
 
         <section class="view" id="view-profile">
           <article class="section-card profile-hero" style="margin-top:0">
-            <div class="profile-ring">T</div>
+            <div class="profile-ring" id="profileInitial">Y</div>
             <div>
-              <h2 class="section-title" style="margin-bottom:4px">Thiago Oliveira</h2>
-              <p class="event-copy" style="margin:0">Explorador urbano apaixonado por descobrir os melhores rolês da cidade.</p>
+              <h2 class="section-title" id="profileName" style="margin-bottom:4px">Visitante Yaboa</h2>
+              <p class="event-copy" id="profileBio" style="margin:0">Explorador urbano apaixonado por descobrir os melhores rolês da cidade.</p>
             </div>
             <div class="stats">
               <div class="stat"><strong id="statCreated">0</strong><span>Eventos</span></div>
@@ -1107,11 +1107,11 @@
   </div>
 
   <nav class="mobile-nav" aria-label="Navegação mobile">
-    <button class="active" data-view-target="discover"><span class="material-symbols-outlined">explore</span><br>Discover</button>
-    <button data-view-target="map"><span class="material-symbols-outlined">map</span><br>Map</button>
-    <button data-view-target="events"><span class="material-symbols-outlined">event</span><br>Events</button>
-    <button data-view-target="create"><span class="material-symbols-outlined">add_circle</span><br>Create</button>
-    <button data-view-target="profile"><span class="material-symbols-outlined">person</span><br>Profile</button>
+    <button class="active" data-view-target="discover"><span class="material-symbols-outlined">explore</span><br>Descobrir</button>
+    <button data-view-target="map"><span class="material-symbols-outlined">map</span><br>Mapa</button>
+    <button data-view-target="events"><span class="material-symbols-outlined">event</span><br>Eventos</button>
+    <button data-view-target="create"><span class="material-symbols-outlined">add_circle</span><br>Criar</button>
+    <button data-view-target="profile"><span class="material-symbols-outlined">person</span><br>Perfil</button>
   </nav>
   <script src="supabase-config.js"></script>
   <script src="app.js"></script>

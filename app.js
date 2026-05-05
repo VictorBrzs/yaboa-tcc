@@ -10,10 +10,17 @@ const supabaseClient = clientReady
   ? window.supabase.createClient(config.url, config.anonKey)
   : null;
 
+const demoStorageKey = "yaboa-demo-state-v1";
+const demoUser = {
+  id: "local-demo-user",
+  email: "demo@yaboa.local"
+};
+
 const state = {
   view: "discover",
   authMode: "login",
   user: null,
+  demoMode: !clientReady,
   selectedId: null,
   visibility: "public",
   events: [],
@@ -43,7 +50,10 @@ async function init() {
   bindActions();
 
   if (!clientReady) {
-    showAuthMessage("Configure SUPABASE_URL e SUPABASE_ANON_KEY em supabase-config.js.", "error");
+    state.user = demoUser;
+    updateAuthScreen();
+    await loadState();
+    renderAll();
     return;
   }
 
@@ -114,10 +124,7 @@ function bindAuth() {
         : await supabaseClient.auth.signInWithPassword({ email, password });
 
       if (result.error) throw result.error;
-      showAuthMessage(
-        state.authMode === "signup" ? "Conta criada. Confira seu e-mail se a confirmação estiver ativa." : "Login realizado.",
-        "success"
-      );
+      showAuthMessage(state.authMode === "signup" ? "Conta criada. Confira seu e-mail se a confirmação estiver ativa." : "Login realizado.", "success");
     } catch (error) {
       showAuthMessage(error.message, "error");
     } finally {
@@ -141,6 +148,29 @@ function bindForms() {
 
     try {
       const existing = state.events.find((item) => item.id === payload.id);
+
+      if (state.demoMode) {
+        const localEvent = {
+          ...payload,
+          id: payload.id || localId("event"),
+          userId: state.user.id,
+          createdAt: existing?.createdAt || new Date().toISOString(),
+          x: existing?.x ?? payload.x,
+          y: existing?.y ?? payload.y
+        };
+
+        state.events = existing
+          ? state.events.map((item) => (item.id === localEvent.id ? localEvent : item))
+          : [...state.events, localEvent];
+        state.selectedId = localEvent.id;
+        saveDemoState();
+        showMessage(existing ? "Evento atualizado no modo demo." : "Evento criado no modo demo.", "success");
+        resetEventForm(false);
+        renderAll();
+        setTimeout(() => showView("discover"), 350);
+        return;
+      }
+
       let result;
 
       if (existing) {
@@ -177,6 +207,21 @@ function bindForms() {
     const text = input.value.trim();
     if (!text || !state.user) return;
 
+    if (state.demoMode) {
+      state.posts = [{
+        id: localId("post"),
+        userId: state.user.id,
+        text,
+        date: new Date().toISOString(),
+        author: "Você"
+      }, ...state.posts];
+      input.value = "";
+      saveDemoState();
+      renderCommunity();
+      renderProfile();
+      return;
+    }
+
     const { error } = await supabaseClient
       .from("posts")
       .insert({ user_id: state.user.id, text });
@@ -194,10 +239,23 @@ function bindForms() {
 }
 
 function bindActions() {
-  document.getElementById("heroCheckin").addEventListener("click", () => toggleRsvp(state.selectedId));
+  document.getElementById("heroCheckin").addEventListener("click", () => {
+    const event = selectedEvent();
+    if (!event) {
+      showView("create");
+      return;
+    }
+    toggleRsvp(event.id);
+  });
   document.getElementById("routeSelected").addEventListener("click", () => openRoute(selectedEvent()?.place));
   document.getElementById("notifyButton").addEventListener("click", () => alert("Você não tem novas notificações."));
-  document.getElementById("logoutButton").addEventListener("click", () => supabaseClient?.auth.signOut());
+  document.getElementById("logoutButton").addEventListener("click", async () => {
+    if (state.demoMode) {
+      resetDemoState();
+      return;
+    }
+    await supabaseClient?.auth.signOut();
+  });
   document.getElementById("shareButton").addEventListener("click", async () => {
     const event = selectedEvent();
     const text = event ? `Bora no ${event.name}?` : "Bora descobrir um rolê no Yaboa?";
@@ -255,7 +313,7 @@ function renderDiscover() {
   document.getElementById("heroAddress").textContent = event.address;
   document.getElementById("heroCheckin").innerHTML = state.rsvps.includes(event.id)
     ? '<span class="material-symbols-outlined">done</span>Check-in feito'
-    : '<span class="material-symbols-outlined">confirmation_number</span>Check-in Now';
+    : '<span class="material-symbols-outlined">confirmation_number</span>Check-in agora';
   renderPins(document.getElementById("detailMap"), [event]);
 }
 
@@ -293,7 +351,7 @@ function renderEvents() {
   const events = filteredEvents();
   list.innerHTML = "";
   if (!events.length) {
-    list.innerHTML = '<div class="empty">Nenhum evento encontrado. O banco Supabase está zerado.</div>';
+    list.innerHTML = `<div class="empty">${state.demoMode ? "Nenhum evento encontrado no modo demo." : "Nenhum evento encontrado. O banco Supabase está zerado."}</div>`;
     return;
   }
   events.forEach((event) => list.appendChild(eventCard(event)));
@@ -308,6 +366,13 @@ function renderCommunity() {
 }
 
 function renderProfile() {
+  const displayName = userDisplayName();
+  document.getElementById("profileInitial").textContent = userInitial();
+  document.getElementById("profileName").textContent = displayName;
+  document.getElementById("profileBio").textContent = state.demoMode
+    ? "Perfil local para experimentar o Yaboa sem depender do Supabase."
+    : "Explorador urbano apaixonado por descobrir os melhores rolês da cidade.";
+
   const mine = state.events.filter((event) => event.userId === state.user?.id);
   document.getElementById("statCreated").textContent = mine.length;
   document.getElementById("statRsvp").textContent = state.rsvps.length;
@@ -357,7 +422,20 @@ function selectEvent(id) {
 }
 
 async function toggleRsvp(id) {
-  if (!id || !state.user) return;
+  if (!id || !state.user) {
+    showView("create");
+    return;
+  }
+
+  if (state.demoMode) {
+    state.rsvps = state.rsvps.includes(id)
+      ? state.rsvps.filter((eventId) => eventId !== id)
+      : [...state.rsvps, id];
+    saveDemoState();
+    renderAll();
+    return;
+  }
+
   const checked = state.rsvps.includes(id);
   const result = checked
     ? await supabaseClient.from("rsvps").delete().eq("event_id", id).eq("user_id", state.user.id)
@@ -390,6 +468,16 @@ function editEvent(id) {
 
 async function deleteEvent(id) {
   if (!confirm("Excluir este evento?")) return;
+
+  if (state.demoMode) {
+    state.events = state.events.filter((event) => event.id !== id);
+    state.rsvps = state.rsvps.filter((eventId) => eventId !== id);
+    saveDemoState();
+    state.selectedId = sortedEvents()[0]?.id || null;
+    renderAll();
+    return;
+  }
+
   const { error } = await supabaseClient.from("events").delete().eq("id", id);
   if (error) {
     alert(error.message);
@@ -493,7 +581,17 @@ function updateAuthTabs() {
 
 function updateAuthScreen() {
   document.getElementById("authScreen").classList.toggle("hidden", Boolean(state.user));
-  document.getElementById("sessionEmail").textContent = state.user?.email || "";
+  document.getElementById("sessionEmail").textContent = state.user
+    ? `${state.user.email}${state.demoMode ? " - modo local" : ""}`
+    : "";
+  document.querySelectorAll(".avatar").forEach((avatar) => {
+    avatar.textContent = userInitial();
+  });
+  const logoutButton = document.getElementById("logoutButton");
+  if (logoutButton && state.demoMode) {
+    logoutButton.setAttribute("aria-label", "Reiniciar demo");
+    logoutButton.innerHTML = '<span class="material-symbols-outlined">restart_alt</span>';
+  }
 }
 
 function showMessage(text, type) {
@@ -530,6 +628,12 @@ function openRoute(place) {
 }
 
 async function loadState() {
+  if (state.demoMode) {
+    loadDemoState();
+    if (!selectedEvent()) state.selectedId = sortedEvents()[0]?.id || null;
+    return;
+  }
+
   await Promise.all([loadEvents(), loadRsvps(), loadPosts()]);
   state.selectedId = state.selectedId || sortedEvents()[0]?.id || null;
 }
@@ -573,6 +677,150 @@ function clearState() {
   state.rsvps = [];
   state.posts = [];
   state.selectedId = null;
+}
+
+function loadDemoState() {
+  const data = readDemoData();
+  state.events = data.events.map((event, index) => ({
+    ...event,
+    image: event.image || images[event.imageKey] || fallbackHero,
+    x: event.x ?? 18 + (index * 23) % 68,
+    y: event.y ?? 22 + (index * 31) % 58
+  }));
+  state.rsvps = data.rsvps.filter((id) => state.events.some((event) => event.id === id));
+  state.posts = data.posts;
+}
+
+function saveDemoState() {
+  try {
+    localStorage.setItem(demoStorageKey, JSON.stringify({
+      events: state.events,
+      rsvps: state.rsvps,
+      posts: state.posts
+    }));
+  } catch (_error) {
+    // Browsers can block storage in private contexts; the in-memory state still works.
+  }
+}
+
+function readDemoData() {
+  const seed = createDemoData();
+  try {
+    const stored = JSON.parse(localStorage.getItem(demoStorageKey) || "null");
+    if (!stored || !Array.isArray(stored.events)) return seed;
+    return {
+      events: stored.events.length ? stored.events : seed.events,
+      rsvps: Array.isArray(stored.rsvps) ? stored.rsvps : seed.rsvps,
+      posts: Array.isArray(stored.posts) ? stored.posts : seed.posts
+    };
+  } catch (_error) {
+    return seed;
+  }
+}
+
+function resetDemoState() {
+  try {
+    localStorage.removeItem(demoStorageKey);
+  } catch (_error) {
+    // Ignore storage reset errors and rebuild the in-memory demo below.
+  }
+  loadDemoState();
+  state.selectedId = sortedEvents()[0]?.id || null;
+  renderAll();
+}
+
+function createDemoData() {
+  const now = Date.now();
+  return {
+    events: [
+      {
+        id: "demo-neon",
+        userId: demoUser.id,
+        name: "Neon Jungle Experience",
+        date: offsetDate(0),
+        time: "21:00",
+        place: "Rua Augusta",
+        address: "Rua Augusta, São Paulo",
+        description: "Pista cheia, luz baixa e um line-up independente para começar a noite no centro.",
+        visibility: "public",
+        imageKey: "neon",
+        image: images.neon,
+        x: 30,
+        y: 36,
+        createdAt: new Date(now - 86400000).toISOString()
+      },
+      {
+        id: "demo-sunset",
+        userId: "community-host",
+        name: "Reserva do Verão",
+        date: offsetDate(1),
+        time: "16:30",
+        place: "Parque Ibirapuera",
+        address: "Parque Ibirapuera, São Paulo",
+        description: "Encontro ao ar livre com música, comida compartilhada e pôr do sol no gramado.",
+        visibility: "public",
+        imageKey: "sunset",
+        image: images.sunset,
+        x: 62,
+        y: 48,
+        createdAt: new Date(now - 5400000).toISOString()
+      },
+      {
+        id: "demo-dinner",
+        userId: demoUser.id,
+        name: "Jantar no Jardim",
+        date: offsetDate(3),
+        time: "20:00",
+        place: "Vila Madalena",
+        address: "Vila Madalena, São Paulo",
+        description: "Mesa coletiva, bons drinks e convite aberto para quem quer conhecer gente nova.",
+        visibility: "friends",
+        imageKey: "dinner",
+        image: images.dinner,
+        x: 48,
+        y: 67,
+        createdAt: new Date(now - 7200000).toISOString()
+      }
+    ],
+    rsvps: ["demo-sunset"],
+    posts: [
+      {
+        id: "demo-post-1",
+        userId: "community-host",
+        text: "A lista da Reserva do Verão abriu mais alguns lugares.",
+        date: new Date(now - 3600000).toISOString(),
+        author: "Comunidade"
+      },
+      {
+        id: "demo-post-2",
+        userId: demoUser.id,
+        text: "Partiu testar a agenda da semana no Yaboa.",
+        date: new Date(now - 7200000).toISOString(),
+        author: "Você"
+      }
+    ]
+  };
+}
+
+function offsetDate(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return formatInputDate(date);
+}
+
+function localId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function userDisplayName() {
+  const email = state.user?.email || "";
+  if (!email) return "Visitante Yaboa";
+  const name = email.split("@")[0].replace(/[._-]+/g, " ").trim();
+  return name ? name.replace(/\b\w/g, (letter) => letter.toUpperCase()) : "Visitante Yaboa";
+}
+
+function userInitial() {
+  return userDisplayName().charAt(0).toUpperCase() || "Y";
 }
 
 function setMinDate() {

@@ -1,0 +1,12 @@
+node_modules/
+.vercel/
+.env
+.env.*
+!.env.example
+
+yaboa-server.*.log
+.chrome-yaboa-profile/
+
+*.local
+dist/
+build/
