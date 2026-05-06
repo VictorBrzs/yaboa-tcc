@@ -14,7 +14,7 @@ Sem credenciais do Supabase, o app entra em modo demo local com dados salvos no 
 
 ## Deploy na Vercel
 
-O projeto esta pronto para deploy como site estatico na Vercel. A raiz do repositorio contem `vercel.json`, `index.html`, `app.js` e os assets. O servidor usado no `npm run dev` fica em `scripts/dev-server.js` e nao deve ir para a raiz do deploy.
+O projeto esta pronto para deploy como site estatico na Vercel. A raiz do repositorio contem `vercel.json`, `index.html`, `client.js` e os assets. O servidor usado no `npm run dev` fica em `scripts/dev-server.js` e nao deve ir para a raiz do deploy.
 
 Comandos uteis:
 

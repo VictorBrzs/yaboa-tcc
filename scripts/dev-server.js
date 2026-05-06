@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, "..");
 const PUBLIC_FILES = new Set([
   "index.html",
   "code.html",
-  "app.js",
+  "client.js",
   "supabase-config.js",
   "Logo_App_Yaboa.png",
   "Logo_App_Yaboa_cropped.png",

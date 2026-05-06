@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node --no-warnings scripts/dev-server.js",
     "dev": "node --no-warnings scripts/dev-server.js",
-    "build": "node scripts/write-supabase-config.js && node scripts/build-static.js && node --check app.js && node --check scripts/dev-server.js",
+    "build": "node scripts/write-supabase-config.js && node scripts/build-static.js && node --check client.js && node --check scripts/dev-server.js",
     "vercel:pull": "npx vercel@latest pull --yes --environment=production",
     "vercel:build": "npx vercel@latest build --prod",
     "deploy": "npx vercel@latest deploy --prod"

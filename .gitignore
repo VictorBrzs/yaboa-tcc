@@ -10,3 +10,5 @@ yaboa-server.*.log
 *.local
 dist/
 build/
+
+.vercel

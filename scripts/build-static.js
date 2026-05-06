@@ -4,7 +4,7 @@ const path = require("node:path");
 const outputDir = path.resolve("dist");
 const publicFiles = [
   ["index.html", "index.html"],
-  ["app.js", "app.js"],
+  ["client.js", "client.js"],
   ["supabase-config.js", "supabase-config.js"],
   ["Logo_App_Yaboa.png", "Logo_App_Yaboa.png"],
   ["Logo_App_Yaboa_cropped.png", "Logo_App_Yaboa_cropped.png"],
